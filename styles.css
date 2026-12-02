@@ -123,8 +123,19 @@ button:focus-visible, input:focus-visible, a:focus-visible {
 .day-title p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
 .day-title .link { font-size: 15px; }
 
-.groups { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 24px; align-items: start; }
-.group-close { grid-column: 1 / -1; }
+/* Strength and Stretch side by side, the two short groups under them;
+   on a phone they read down the page in routine order. */
+.groups {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-areas: "strength stretch" "shadow close";
+  gap: 28px 24px;
+  align-items: start;
+}
+.group-strength { grid-area: strength; }
+.group-shadow { grid-area: shadow; }
+.group-stretch { grid-area: stretch; }
+.group-close { grid-area: close; }
 .group-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; min-height: 34px; }
 .group-head h3 { margin: 0; font: 400 23px/1.2 var(--serif); }
 .group-head h3 span { font: 400 14px var(--sans); color: var(--muted); margin-left: 4px; }
@@ -132,9 +143,8 @@ button:focus-visible, input:focus-visible, a:focus-visible {
 .all-done { font-size: 14px; font-weight: 500; color: var(--sage-text); background: var(--sage-soft); border-radius: 999px; padding: 3px 11px; }
 
 .moves { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.moves li { display: flex; }
 .moves li + li { border-top: 1px solid var(--line); }
-.group-close .moves { display: grid; grid-template-columns: 1fr 1fr; }
-.group-close .moves li + li { border-top: 0; border-left: 1px solid var(--line); }
 
 .move {
   display: flex;
@@ -303,7 +313,7 @@ footer .backup .btn { font-size: 14px; padding: 7px 14px; }
 }
 
 @media (max-width: 760px) {
-  .groups { grid-template-columns: 1fr; }
+  .groups { grid-template-columns: 1fr; grid-template-areas: "strength" "shadow" "stretch" "close"; }
 }
 
 @media (max-width: 560px) {
@@ -311,8 +321,6 @@ footer .backup .btn { font-size: 14px; padding: 7px 14px; }
   .tab { font-size: 14px; padding: 7px 10px; }
   .day-title h2 { font-size: 26px; }
   .move { padding: 11px 14px; gap: 12px; }
-  .group-close .moves { grid-template-columns: 1fr; }
-  .group-close .moves li + li { border-left: 0; border-top: 1px solid var(--line); }
   .past { gap: 6px 12px; padding: 10px 14px; }
   .pdate { width: 100%; }
   .edit-list li { padding-right: 8px; }

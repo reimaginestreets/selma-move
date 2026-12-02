@@ -7,10 +7,18 @@
 const STORE_KEY = 'selma-move.v1';
 const BACKUP_KEY = 'selma-move.backup'; // the day the last backup was saved
 
+// In routine order. 'close' keeps its old key so saved ticks stay put.
 const GROUPS = [
   { key: 'strength', title: 'Strength', sub: 'the no-sweat workout' },
+  { key: 'shadow', title: 'Shadowboxing', sub: 'two punches at a time' },
   { key: 'stretch', title: 'Stretch', sub: 'ten seconds or more' },
-  { key: 'close', title: 'Sit, breathe, rise', sub: 'to finish' },
+  { key: 'close', title: 'Stillness', sub: 'sit, breathe, rise' },
+];
+
+const PUNCH_PAIRS = [
+  ['shadow', 'Jab and cross', 'Lead hand straight out, then the rear hand', false],
+  ['shadow', 'Hooks', 'Lead hook, then rear hook', false],
+  ['shadow', 'Uppercuts', 'Lead uppercut, then rear uppercut', false],
 ];
 
 // The routine as it stood in December 2026 (see morning-movement/routine.md).
@@ -29,7 +37,7 @@ const STARTING_MOVES = [
   ['strength', 'Crunches', 'On the back, curl the shoulders toward the knees', false],
   ['strength', 'Russian twists', 'Seated and leaning back, rotate side to side', false],
   ['strength', 'Alternating heel touches', 'Knees bent, reach a hand to each heel in turn', false],
-  ['strength', 'The six punches', 'Jab, cross, lead hook, rear hook, lead uppercut, rear uppercut', false],
+  ...PUNCH_PAIRS,
   ['stretch', 'Sky reach', 'Stand tall, both arms overhead', false],
   ['stretch', 'Hamstring stretch', 'Fold toward straight legs, standing or seated', false],
   ['stretch', "Runner's stretch", 'Lunge with the back leg long', true],
@@ -45,7 +53,7 @@ const STARTING_MOVES = [
   ['stretch', 'Pigeon', 'Front shin across, back leg long', true],
   ['stretch', 'Arm crossover', 'Pull one arm across the chest', true],
   ['close', 'Breathe, meditate, give thanks', 'On the cushion, deep breaths and gratitude', false],
-  ['close', 'Rise', 'Stand up from the floor, the rise from Built to Move', false],
+  ['close', 'Rise', 'Stand up from the floor, slowly and on purpose (from Built to Move)', false],
 ];
 
 const $ = (sel) => document.querySelector(sel);
@@ -54,17 +62,37 @@ const newId = () => Math.random().toString(36).slice(2, 10);
 
 // ---- Storage ----
 
+const toMove = ([group, name, about, sides]) => ({ id: newId(), group, name, about, sides });
+
 function blankState() {
   return {
-    moves: STARTING_MOVES.map(([group, name, about, sides]) => ({ id: newId(), group, name, about, sides })),
+    version: 2,
+    moves: STARTING_MOVES.map(toMove),
     done: {}, // { 'YYYY-MM-DD': { moveId: time it was ticked, in ms } }
   };
+}
+
+// Version 2 (December 2026): the six punches split into three pairs in their own
+// Shadowboxing group. The old move stays behind the scenes for the days it was done.
+function upgrade(s) {
+  if ((s.version || 1) < 2) {
+    const six = s.moves.find((m) => m.name === 'The six punches' && !m.retired);
+    let at = s.moves.length;
+    if (six) {
+      at = s.moves.indexOf(six);
+      if (Object.values(s.done).some((d) => d[six.id])) six.retired = true;
+      else s.moves.splice(at, 1);
+    }
+    if (!s.moves.some((m) => m.group === 'shadow')) s.moves.splice(at, 0, ...PUNCH_PAIRS.map(toMove));
+    s.version = 2;
+  }
+  return s;
 }
 
 function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
-    if (saved && Array.isArray(saved.moves)) return { done: {}, ...saved };
+    if (saved && Array.isArray(saved.moves)) return upgrade({ done: {}, ...saved });
   } catch (e) { /* fall through to a fresh start */ }
   return blankState();
 }
@@ -182,7 +210,7 @@ function renderDays() {
   }
   $('#days').innerHTML = `
     <div class="block-head"><h2>The past four weeks</h2></div>
-    <p class="quiet-line">One little square for each move: strength, then stretch, then the close. Tap a day to see it or change it.</p>
+    <p class="quiet-line">One little square for each move, a group at a time: ${GROUPS.map((g) => g.title.toLowerCase()).join(', ')}. Tap a day to see it or change it.</p>
     <ul class="past-list">${rows.join('')}</ul>`;
 }
 
@@ -423,7 +451,7 @@ $('#import-file').addEventListener('change', async (e) => {
   if (!data || data.app !== 'selma-move' || !Array.isArray(data.moves)) return toast('That file is not a Selma movement journal backup.');
   const days = Object.keys(data.done || {}).length;
   if (!confirm(`Replace everything on this device with this backup? It holds ${data.moves.filter((m) => !m.retired).length} moves and ${days} days of ticks. What is here now will be gone.`)) return;
-  state = { moves: data.moves, done: data.done || {} };
+  state = upgrade({ version: data.version, moves: data.moves, done: data.done || {} });
   save();
   render();
   toast('Restored from the backup.');
