@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Selma — a slow movement journal</title>
+  <meta name="description" content="Which moves you've done today, whether in one go in the morning or spread through the day.">
+  <meta name="theme-color" content="#F6F3EE">
+  <link rel="icon" href="selma-move.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <meta name="apple-mobile-web-app-title" content="Slow moving">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="masthead">
+    <a class="home-link" href="../selma/">← All Selma journals</a>
+    <div class="brand">
+      <img class="selma" src="selma-move.svg" width="56" height="56" alt="Selma the Snail, with a sunrise window for a shell">
+      <div>
+        <h1>Selma</h1>
+        <p>a slow movement journal</p>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="Sections">
+      <button class="tab" data-view="day" aria-current="page">Today</button>
+      <button class="tab" data-view="days">Past days</button>
+      <button class="tab" data-view="moves">My moves</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- One day: every move, tap the ones done -->
+    <section id="view-day">
+      <div id="day"></div>
+    </section>
+
+    <!-- The past few weeks, a row of little squares per day -->
+    <section id="view-days" hidden>
+      <div id="days"></div>
+    </section>
+
+    <!-- The routine itself: add, change, reorder, take away -->
+    <section id="view-moves" hidden>
+      <div id="moves"></div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Everything stays in this browser. <span id="backup-status"></span></p>
+    <a class="link" href="../selma-time/">Slow time journal</a>
+    <a class="link" href="../selma-roam/">Slow roaming journal</a>
+    <div class="backup">
+      <button class="btn quiet" data-action="export">Save a backup</button>
+      <button class="btn quiet" data-action="import">Restore from backup</button>
+      <input type="file" id="import-file" accept=".json,application/json" hidden>
+    </div>
+  </footer>
+
+  <!-- A move: its name, what it is, which part of the routine -->
+  <dialog id="move-dialog">
+    <form id="move-form">
+      <h2 id="move-heading">Add a move</h2>
+      <input type="hidden" name="id">
+      <label>Name
+        <input name="name" required autocomplete="off" maxlength="80" placeholder="e.g., Side lunges">
+      </label>
+      <label>What it is <span class="optional">optional, a reminder for later</span>
+        <input name="about" autocomplete="off" maxlength="200" placeholder="e.g., Step wide, sink into one knee">
+      </label>
+      <fieldset class="segmented" id="move-group">
+        <legend>Part of the routine</legend>
+      </fieldset>
+      <label class="check"><input type="checkbox" name="sides"> Both sides</label>
+      <div class="dialog-actions">
+        <button type="button" class="btn danger" data-action="remove-move" id="remove-move" hidden>Take this move away</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn quiet" data-action="close-dialog">Cancel</button>
+        <button type="submit" class="btn primary">Keep it</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
