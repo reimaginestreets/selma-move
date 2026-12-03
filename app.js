@@ -69,6 +69,7 @@ function blankState() {
     version: 2,
     moves: STARTING_MOVES.map(toMove),
     done: {}, // { 'YYYY-MM-DD': { moveId: time it was ticked, in ms } }
+    rides: {}, // { 'YYYY-MM-DD': time it was marked, in ms }: saddle days, the bike ride home
   };
 }
 
@@ -92,7 +93,7 @@ function upgrade(s) {
 function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
-    if (saved && Array.isArray(saved.moves)) return upgrade({ done: {}, ...saved });
+    if (saved && Array.isArray(saved.moves)) return upgrade({ done: {}, rides: {}, ...saved });
   } catch (e) { /* fall through to a fresh start */ }
   return blankState();
 }
@@ -122,8 +123,13 @@ function dayName(key) {
   return fromKey(key).toLocaleDateString('en-US', { weekday: 'long' });
 }
 
+// Only the last seven days are shown: enough to notice a slow week, not a log.
+// Older ticks stay saved (and in backups), just out of sight.
+const WEEK = 7;
+const oldestShown = () => shiftDay(dayKey(), -(WEEK - 1));
+
 let viewing = null; // null follows today, even past midnight; otherwise a day key
-const shownDay = () => viewing || dayKey();
+const shownDay = () => (viewing && viewing >= oldestShown() ? viewing : dayKey());
 
 // The moves to show for a day: everything current, plus any taken away since
 // that were done that day, so the record stays whole.
@@ -134,6 +140,7 @@ function movesFor(group, key) {
 
 // ---- Today (or any day) ----
 
+const BIKE = '<svg class="bike" viewBox="0 0 32 32" aria-hidden="true"><circle cx="8" cy="20" r="5.5"/><circle cx="24" cy="20" r="5.5"/><path d="M8 20 L13 11 H21 L24 20 M13 11 L16.5 20 L21 11 M11.5 8 H15 M20 8 H23 L21 11"/></svg>';
 const CHECK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.4 L6.6 11.4 L12.5 4.8"/></svg>';
 
 function renderDay() {
@@ -170,10 +177,27 @@ function renderDay() {
   }).join('');
 
   const every = GROUPS.every((g) => movesFor(g.key, key).every((m) => done[m.id]));
+  const rode = state.rides[key];
+  const saddle = rode
+    ? `<div class="saddle on">
+        ${BIKE}
+        <div class="saddle-text">
+          <h3>A saddle day</h3>
+          <p>The bike ride home, about 45 minutes. That counts. Anything below is a bonus.</p>
+        </div>
+        <button class="link small" data-action="unride">Not ${isToday ? 'today' : 'this day'} after all</button>
+      </div>`
+    : `<button class="saddle" data-action="ride">
+        ${BIKE}
+        <span class="saddle-text">
+          <span class="saddle-title">Saddle</span>
+          <span class="saddle-sub">Rode the bike home ${isToday ? 'today' : 'this day'}? Tap to make it a saddle day.</span>
+        </span>
+      </button>`;
 
   $('#day').innerHTML = `
     <div class="day-head">
-      <button class="btn round" data-action="prev-day" aria-label="The day before">‹</button>
+      <button class="btn round" data-action="prev-day" aria-label="The day before" ${key <= oldestShown() ? 'disabled' : ''}>‹</button>
       <div class="day-title">
         <h2>${dayName(key)}</h2>
         <p>${longDate(key)}${isToday ? '' : ` · <button class="link" data-action="go-today">Back to today</button>`}</p>
@@ -181,7 +205,8 @@ function renderDay() {
       <button class="btn round" data-action="next-day" aria-label="The day after" ${isToday ? 'disabled' : ''}>›</button>
     </div>
     ${every ? `<p class="nudge">Every move${isToday ? ' today' : ''}. Selma tips her shell to you.</p>` : ''}
-    <div class="groups">${groups}</div>`;
+    ${saddle}
+    <div class="groups${rode ? ' bonus' : ''}">${groups}</div>`;
 }
 
 // ---- Past days ----
@@ -189,10 +214,11 @@ function renderDay() {
 function renderDays() {
   const today = dayKey();
   const rows = [];
-  for (let i = 0; i < 28; i++) {
+  for (let i = 0; i < WEEK; i++) {
     const key = shiftDay(today, -i);
     const done = state.done[key] || {};
     const any = Object.keys(done).length > 0;
+    const rode = !!state.rides[key];
     const sets = GROUPS.map((g) => {
       const moves = movesFor(g.key, key);
       if (!moves.length) return '';
@@ -201,16 +227,18 @@ function renderDays() {
     const label = `${dayName(key) === 'Today' ? 'Today, ' : ''}${longDate(key)}: ${GROUPS.map((g) => {
       const moves = movesFor(g.key, key);
       return `${moves.filter((m) => done[m.id]).length} of ${moves.length} ${g.title.toLowerCase()}`;
-    }).join(', ')}`;
+    }).join(', ')}${rode ? ', and a saddle day' : ''}`;
     rows.push(`
       <li><button class="past" data-action="open-day" data-day="${key}" aria-label="${esc(label)}">
         <span class="pdate">${i === 0 ? 'Today' : i === 1 ? 'Yesterday' : shortDate(key)}</span>
-        ${any ? `<span class="sets">${sets}</span>` : `<span class="rest">${i === 0 ? 'Nothing yet' : 'A rest day'}</span>`}
+        ${any ? `<span class="sets">${sets}</span>` : ''}
+        ${rode ? `<span class="ride-chip">${BIKE}Saddle</span>` : ''}
+        ${any || rode ? '' : `<span class="rest">${i === 0 ? 'Nothing yet' : 'A rest day'}</span>`}
       </button></li>`);
   }
   $('#days').innerHTML = `
-    <div class="block-head"><h2>The past four weeks</h2></div>
-    <p class="quiet-line">One little square for each move, a group at a time: ${GROUPS.map((g) => g.title.toLowerCase()).join(', ')}. Tap a day to see it or change it.</p>
+    <div class="block-head"><h2>The last seven days</h2></div>
+    <p class="quiet-line">One little square for each move, a group at a time: ${GROUPS.map((g) => g.title.toLowerCase()).join(', ')}. A bike for a saddle day. Tap a day to see it or change it.</p>
     <ul class="past-list">${rows.join('')}</ul>`;
 }
 
@@ -375,12 +403,23 @@ document.addEventListener('click', (e) => {
       save();
       render();
     });
+  } else if (action === 'ride') {
+    state.rides[key] = Date.now();
+    save();
+    renderDay();
+  } else if (action === 'unride') {
+    const was = state.rides[key];
+    delete state.rides[key];
+    save();
+    renderDay();
+    toast('No longer a saddle day.', () => { state.rides[key] = was; save(); render(); });
   } else if (action === 'undo') {
     if (undoFn) undoFn();
     undoFn = null;
     $('#toast').classList.remove('show');
   } else if (action === 'prev-day') {
-    viewing = shiftDay(key, -1); renderDay();
+    const prev = shiftDay(key, -1);
+    if (prev >= oldestShown()) { viewing = prev; renderDay(); }
   } else if (action === 'next-day') {
     const next = shiftDay(key, 1);
     viewing = next >= dayKey() ? null : next; renderDay();
@@ -451,7 +490,7 @@ $('#import-file').addEventListener('change', async (e) => {
   if (!data || data.app !== 'selma-move' || !Array.isArray(data.moves)) return toast('That file is not a Selma movement journal backup.');
   const days = Object.keys(data.done || {}).length;
   if (!confirm(`Replace everything on this device with this backup? It holds ${data.moves.filter((m) => !m.retired).length} moves and ${days} days of ticks. What is here now will be gone.`)) return;
-  state = upgrade({ version: data.version, moves: data.moves, done: data.done || {} });
+  state = upgrade({ version: data.version, moves: data.moves, done: data.done || {}, rides: data.rides || {} });
   save();
   render();
   toast('Restored from the backup.');

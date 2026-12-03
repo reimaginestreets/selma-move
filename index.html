@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Selma — a slow movement journal</title>
-  <meta name="description" content="Which moves you've done today, whether in one go in the morning or spread through the day.">
+  <meta name="description" content="Which moves you've done today, in one go or spread through the day, and the days the bike ride home counts instead.">
   <meta name="theme-color" content="#F6F3EE">
   <link rel="icon" href="selma-move.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
@@ -27,7 +27,7 @@
     </div>
     <nav class="tabs" aria-label="Sections">
       <button class="tab" data-view="day" aria-current="page">Today</button>
-      <button class="tab" data-view="days">Past days</button>
+      <button class="tab" data-view="days">This week</button>
       <button class="tab" data-view="moves">My moves</button>
     </nav>
   </header>
@@ -38,7 +38,7 @@
       <div id="day"></div>
     </section>
 
-    <!-- The past few weeks, a row of little squares per day -->
+    <!-- The last seven days, a row of little squares per day -->
     <section id="view-days" hidden>
       <div id="days"></div>
     </section>
