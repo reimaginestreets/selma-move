@@ -27,7 +27,6 @@ const STARTING_MOVES = [
   ['strength', 'Wall pushups', 'Hands on the wall, lower the chest toward it, push away', false],
   ['strength', 'Wall angels', 'Back to the wall, slide the arms up and down it', false],
   ['strength', 'Heel raises', 'Rise onto the balls of the feet, lower slowly', false],
-  ['strength', 'Deep squat', 'All the way down ("ass to grass") and hold', false],
   ['strength', 'Side lunges', 'Step wide, sink into one knee, keep the other leg straight', true],
   ['strength', 'Chair dips', 'Hands on the edge of a chair behind you, lower and press up', false],
   ['strength', 'Supermans', 'Face down, lift the arms and legs off the floor', false],
@@ -39,6 +38,7 @@ const STARTING_MOVES = [
   ['strength', 'Alternating heel touches', 'Knees bent, reach a hand to each heel in turn', false],
   ...PUNCH_PAIRS,
   ['stretch', 'Sky reach', 'Stand tall, both arms overhead', false],
+  ['stretch', 'Deep squat', 'All the way down ("ass to grass") and hold', false],
   ['stretch', 'Hamstring stretch', 'Fold toward straight legs, standing or seated', false],
   ['stretch', "Runner's stretch", 'Lunge with the back leg long', true],
   ['stretch', 'Butterfly', 'Soles of the feet together, knees falling open', false],
@@ -66,7 +66,7 @@ const toMove = ([group, name, about, sides]) => ({ id: newId(), group, name, abo
 
 function blankState() {
   return {
-    version: 2,
+    version: 3,
     moves: STARTING_MOVES.map(toMove),
     done: {}, // { 'YYYY-MM-DD': { moveId: time it was ticked, in ms } }
     rides: {}, // { 'YYYY-MM-DD': time it was marked, in ms }: saddle days, the bike ride home
@@ -86,6 +86,20 @@ function upgrade(s) {
     }
     if (!s.moves.some((m) => m.group === 'shadow')) s.moves.splice(at, 0, ...PUNCH_PAIRS.map(toMove));
     s.version = 2;
+  }
+  // Version 3 (December 2026): the deep squat hold counts as a stretch, not strength.
+  // Ticks stay with it, so past days show it in its new group.
+  if (s.version < 3) {
+    const squat = s.moves.find((m) => m.name === 'Deep squat' && m.group === 'strength');
+    if (squat) {
+      s.moves.splice(s.moves.indexOf(squat), 1);
+      squat.group = 'stretch';
+      const sky = s.moves.findIndex((m) => m.name === 'Sky reach' && m.group === 'stretch');
+      const firstStretch = s.moves.findIndex((m) => m.group === 'stretch');
+      const at = sky >= 0 ? sky + 1 : firstStretch >= 0 ? firstStretch : s.moves.length;
+      s.moves.splice(at, 0, squat);
+    }
+    s.version = 3;
   }
   return s;
 }
