@@ -69,7 +69,7 @@ function blankState() {
     version: 3,
     moves: STARTING_MOVES.map(toMove),
     done: {}, // { 'YYYY-MM-DD': { moveId: time it was ticked, in ms } }
-    rides: {}, // { 'YYYY-MM-DD': time it was marked, in ms }: saddle days, the bike ride home
+    rides: {}, // { 'YYYY-MM-DD': time it was marked, in ms }: saddle days, any day with a bike ride
   };
 }
 
@@ -197,7 +197,7 @@ function renderDay() {
         ${BIKE}
         <div class="saddle-text">
           <h3>A saddle day</h3>
-          <p>The bike ride home, about 45 minutes. That counts. Anything below is a bonus.</p>
+          <p>A ride counts. Anything below is a bonus.</p>
         </div>
         <button class="link small" data-action="unride">Not ${isToday ? 'today' : 'this day'} after all</button>
       </div>`
@@ -205,7 +205,7 @@ function renderDay() {
         ${BIKE}
         <span class="saddle-text">
           <span class="saddle-title">Saddle</span>
-          <span class="saddle-sub">Rode the bike home ${isToday ? 'today' : 'this day'}? Tap to make it a saddle day.</span>
+          <span class="saddle-sub">Took a ride ${isToday ? 'today' : 'that day'}? Tap to make it a saddle day.</span>
         </span>
       </button>`;
 
